@@ -12,6 +12,6 @@ include $(BUILD_EXECUTABLE)
 include $(CLEAR_VARS)
 LOCAL_MODULE := run-as
 LOCAL_SRC_FILES := run-as.c
-LOCAL_CFLAGS := -O2 -static -DANDROID -Wno-error=implicit-function-declaration
-LOCAL_LDFLAGS := -static
+LOCAL_CFLAGS := -O2 -DANDROID -Wno-error=implicit-function-declaration
+LOCAL_LDLIBS := -ldl
 include $(BUILD_EXECUTABLE)
