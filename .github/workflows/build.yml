@@ -1,0 +1,49 @@
+name: so-cpp
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: r25c
+    
+    - name: Download and Setup OLLVM NDK
+      run: |
+        wget -q https://github.com/heroims/obfuscator/releases/download/llvm-14.0.6/ndk-ollvm-14.0.6-linux-x86_64.tar.gz -O ollvm-ndk.tar.gz
+        mkdir -p $ANDROID_NDK_HOME/../ollvm-ndk
+        tar -xzf ollvm-ndk.tar.gz -C $ANDROID_NDK_HOME/../ollvm-ndk --strip-components=1
+        echo "OLLVM_NDK_PATH=$ANDROID_NDK_HOME/../ollvm-ndk" >> $GITHUB_ENV
+
+    - name: Build with NDK
+      run: |
+        mkdir -p jni
+        cp tool/idms/main.cpp jni/
+        
+        if [ -n "$OLLVM_NDK_PATH" ]; then
+          NDK_BUILD_BIN="$OLLVM_NDK_PATH/ndk-build"
+          echo "Using OLLVM NDK from $OLLVM_NDK_PATH"
+        else
+          NDK_BUILD_BIN="$ANDROID_NDK_HOME/ndk-build"
+          echo "Using standard NDK"
+        fi
+
+        cat > jni/Android.mk << 'EOM'
+LOCAL_PATH := $(call my-dir)
+include $(CLEAR_VARS)
+LOCAL_MODULE := mub
+LOCAL_SRC_FILES := main.cpp
+LOCAL_CPPFLAGS := -O2 -std=c++17 -mllvm -fla -mllvm -sub -mllvm -bcf -mllvm -sobf -mllvm -split
+include $(BUILD_SHARED_LIBRARY)
+EOM
+        cat > jni/Application.mk << 'EOM'
+APP_ABI := x86
+APP_PLATFORM := android-21
+APP_STL := c++_shared
+EOM
+        $NDK_BUILD_BIN NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk
+    - uses: actions/upload-artifact@v4
+      with:
+        name: so-cpp-yes
+        path: libs/
