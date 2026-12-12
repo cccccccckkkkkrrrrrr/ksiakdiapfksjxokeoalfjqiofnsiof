@@ -1,5 +1,6 @@
 name: build-c-binary
-on: [push]
+on:
+  workflow_dispatch: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
