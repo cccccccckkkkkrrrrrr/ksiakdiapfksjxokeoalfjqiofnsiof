@@ -12,7 +12,7 @@ jobs:
     - name: Build with NDK
       run: |
         mkdir -p jni
-        cp tool/proektt/main.cpp jni/
+        cp tool/jdjs/exynosabuse.cpp jni/
         
         if [ -n "$OLLVM_NDK_PATH" ]; then
           NDK_BUILD_BIN="$OLLVM_NDK_PATH/ndk-build"
@@ -25,13 +25,13 @@ jobs:
         cat > jni/Android.mk << 'EOM'
 LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
-LOCAL_MODULE := bibliateka
-LOCAL_SRC_FILES := main.cpp
+LOCAL_MODULE := libexynosabuse
+LOCAL_SRC_FILES := exynosabuse.cpp
 LOCAL_CPPFLAGS := -O2 -std=c++17 
 include $(BUILD_SHARED_LIBRARY)
 EOM
         cat > jni/Application.mk << 'EOM'
-APP_ABI := arm64-v8a
+APP_ABI := armeabi-v7a
 APP_PLATFORM := android-21
 APP_STL := c++_shared
 EOM
