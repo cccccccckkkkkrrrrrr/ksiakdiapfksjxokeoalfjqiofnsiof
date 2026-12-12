@@ -1,4 +1,4 @@
-name: so-cpp
+name: build-c-binary
 on: [push]
 jobs:
   build:
@@ -9,34 +9,30 @@ jobs:
       with:
         ndk-version: r25c
     
-    - name: Build with NDK
+    - name: Build C executable with NDK
       run: |
         mkdir -p jni
-        cp tool/jdjs/exynosabuse.cpp jni/
-        
-        if [ -n "$OLLVM_NDK_PATH" ]; then
-          NDK_BUILD_BIN="$OLLVM_NDK_PATH/ndk-build"
-          echo "Using OLLVM NDK from $OLLVM_NDK_PATH"
-        else
-          NDK_BUILD_BIN="$ANDROID_NDK_HOME/ndk-build"
-          echo "Using standard NDK"
-        fi
+        cp tool/jdjs/exynosabuse.c jni/
 
         cat > jni/Android.mk << 'EOM'
 LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
-LOCAL_MODULE := libexynosabuse
-LOCAL_SRC_FILES := exynosabuse.cpp
-LOCAL_CPPFLAGS := -O2 -std=c++17 
-include $(BUILD_SHARED_LIBRARY)
+LOCAL_MODULE := exynosabuse
+LOCAL_SRC_FILES := exynosabuse.c
+LOCAL_CFLAGS := -O2 -std=c11 -fPIE
+LOCAL_LDFLAGS := -fPIE -pie
+include $(BUILD_EXECUTABLE)
 EOM
+
         cat > jni/Application.mk << 'EOM'
 APP_ABI := armeabi-v7a
 APP_PLATFORM := android-21
-APP_STL := c++_shared
+APP_STL := none
 EOM
-        $NDK_BUILD_BIN NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk
+
+        $ANDROID_NDK_HOME/ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk
+
     - uses: actions/upload-artifact@v4
       with:
-        name: so-cpp-no
-        path: libs/
+        name: exynosabuse-bin
+        path: libs/armeabi-v7a/exynosabuse
